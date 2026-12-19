@@ -1,0 +1,13 @@
+NanoBpm.DotNet
+Copyright 2026 mapo80
+
+This product is a .NET SDK for the nano-bpm BPMN engine.
+
+The native worker (nanobpm_worker) embeds the nano-bpm engine core
+(crate nanobpmn-engine-core, https://github.com/nanobpm/nano-bpm),
+licensed under the Apache License, Version 2.0. The exact engine revision
+is recorded in NANOBPM_VERSION. The licenses of every Rust crate linked
+into the worker ship in the licenses/ folder of the NativeAssets packages.
+
+NanoBpm.DotNet is an independent project and is not affiliated with or
+endorsed by the nano-bpm authors or by Camunda.

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <RootNamespace>NanoBpm.DotNet</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsPackable>true</IsPackable>
+
+    <!-- Package metadata (shared values live in Directory.Build.props) -->
+    <PackageId>NanoBpm.DotNet</PackageId>
+    <Description>Embedded BPMN 2.0 / DMN process engine for .NET, powered by the nano-bpm engine (Rust). No server, no database: the engine runs in one native worker process driven over stdin/stdout pipes, with a pluggable journal for persistence, automatic crash recovery and a timer loop. Zeebe/Camunda 8 style API: deploy, create instances, job workers, user tasks, messages, signals, timers, incidents and decisions. Targets netstandard2.0 and net8.0. Requires a platform-specific NanoBpm.DotNet.NativeAssets package (Linux, macOS or Windows).</Description>
+    <PackageTags>bpmn;workflow;process-engine;camunda;zeebe;nano-bpm</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+  </ItemGroup>
+
+  <!-- Polyfill packages for .NET Standard 2.0 (built into net8.0) -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="Microsoft.Bcl.TimeProvider" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NanoBpm.DotNet.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

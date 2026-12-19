@@ -1,0 +1,10 @@
+[package]
+name = "license-inventory"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Writes the third-party license inventory of nanobpm_worker from cargo metadata (used by scripts/build-native.sh)"
+
+[dependencies]
+serde_json = "1"

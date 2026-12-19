@@ -1,0 +1,16 @@
+{
+  "name": "nanobpm-dotnet-diagrams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Renders the use-case BPMN models (optionally with an execution trace overlay) to high-DPI PNG images for the documentation.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "render": "node render.mjs",
+    "render:all": "node render-all.mjs"
+  },
+  "dependencies": {
+    "bpmn-js": "18.33.1",
+    "playwright": "1.66.0"
+  }
+}

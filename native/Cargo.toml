@@ -1,0 +1,31 @@
+[package]
+name = "nanobpm-worker"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+license = "Apache-2.0"
+publish = false
+description = "Out-of-process worker that embeds the nano-bpm engine-core and serves it over length-prefixed JSON on stdin/stdout"
+
+[[bin]]
+name = "nanobpm_worker"
+path = "src/main.rs"
+
+[lib]
+name = "nanobpm_worker"
+path = "src/lib.rs"
+
+[dependencies]
+# Pinned to the same revision as ../NANOBPM_VERSION.
+nanobpmn-engine-core = { git = "https://github.com/nanobpm/nano-bpm", rev = "e757be72a59c162e5e1317081f85cd94da3bc893", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# Every request runs under catch_unwind so a bug in one request becomes an
+# INTERNAL error instead of killing the worker: panics must unwind.
+panic = "unwind"

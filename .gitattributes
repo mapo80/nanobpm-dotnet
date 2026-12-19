@@ -1,0 +1,5 @@
+# Scripts run under bash on every platform, Git Bash included: keep LF endings.
+*.sh text eol=lf
+*.rs text eol=lf
+*.bpmn text eol=lf
+*.png binary

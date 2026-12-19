@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Packaging-only project: no code, just the native worker (the empty build output is not packed) -->
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- NuGet metadata (shared values live in Directory.Build.props) -->
+    <PackageId>NanoBpm.DotNet.NativeAssets.macOS</PackageId>
+    <Description>Native macOS worker for NanoBpm.DotNet: nanobpm_worker, the out-of-process nano-bpm BPMN engine (Rust), for osx-arm64 (Apple silicon) and osx-x64 (Intel).</Description>
+    <PackageTags>bpmn;workflow;process-engine;camunda;zeebe;nano-bpm;native;macos</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
+  </PropertyGroup>
+
+  <!-- Input directories: native build output folders (repository root output/<rid>/), each with
+       bin/nanobpm_worker and licenses/. Override with -p:NativeDir_arm64=path/ -p:NativeDir_x64=path/
+       (scripts/pack-nuget.sh does). -->
+  <PropertyGroup>
+    <NativeDir_arm64 Condition="'$(NativeDir_arm64)' == ''">$(MSBuildThisFileDirectory)../../output/osx-arm64/</NativeDir_arm64>
+    <NativeDir_x64 Condition="'$(NativeDir_x64)' == ''">$(MSBuildThisFileDirectory)../../output/osx-x64/</NativeDir_x64>
+    <NativeDir_arm64 Condition="!HasTrailingSlash('$(NativeDir_arm64)')">$(NativeDir_arm64)/</NativeDir_arm64>
+    <NativeDir_x64 Condition="!HasTrailingSlash('$(NativeDir_x64)')">$(NativeDir_x64)/</NativeDir_x64>
+    <_NanoBpmLicenses Condition="Exists('$(NativeDir_arm64)licenses')">$(NativeDir_arm64)licenses/</_NanoBpmLicenses>
+    <_NanoBpmLicenses Condition="'$(_NanoBpmLicenses)' == '' and Exists('$(NativeDir_x64)licenses')">$(NativeDir_x64)licenses/</_NanoBpmLicenses>
+  </PropertyGroup>
+
+  <!-- Standard NuGet native layout: the SDK copies runtimes/<rid>/native/ to the output
+       (flattened into the application directory for RID-specific builds). -->
+  <ItemGroup Condition="Exists('$(NativeDir_arm64)bin/nanobpm_worker')">
+    <None Include="$(NativeDir_arm64)bin/nanobpm_worker" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+    <_NanoBpmPackedWorker Include="osx-arm64" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(NativeDir_x64)bin/nanobpm_worker')">
+    <None Include="$(NativeDir_x64)bin/nanobpm_worker" Pack="true" PackagePath="runtimes/osx-x64/native/" />
+    <_NanoBpmPackedWorker Include="osx-x64" />
+  </ItemGroup>
+
+  <!-- Third-party licenses of the engine (package root, not copied to applications) -->
+  <ItemGroup Condition="'$(_NanoBpmLicenses)' != ''">
+    <None Include="$(_NanoBpmLicenses)**" Pack="true" PackagePath="licenses/" />
+  </ItemGroup>
+
+  <!-- MSBuild .targets for consumers -->
+  <ItemGroup>
+    <None Include="build/NanoBpm.DotNet.NativeAssets.macOS.targets" Pack="true" PackagePath="build/" />
+    <None Include="buildTransitive/NanoBpm.DotNet.NativeAssets.macOS.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <Target Name="_NanoBpmRequireWorker" BeforeTargets="GenerateNuspec">
+    <Error Condition="'@(_NanoBpmPackedWorker)' == ''"
+           Text="NanoBpm.DotNet.NativeAssets.macOS: no nanobpm_worker found in '$(NativeDir_arm64)bin/' or '$(NativeDir_x64)bin/'. Build the native worker first (it writes output/&lt;rid&gt;/bin/nanobpm_worker), then pack with scripts/pack-nuget.sh." />
+    <Message Importance="high" Text="NanoBpm.DotNet.NativeAssets.macOS: packing @(_NanoBpmPackedWorker->'%(Identity)', ', ')" />
+  </Target>
+
+</Project>

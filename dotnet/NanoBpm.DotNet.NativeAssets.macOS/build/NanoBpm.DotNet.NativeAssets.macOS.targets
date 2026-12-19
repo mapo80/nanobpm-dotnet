@@ -1,0 +1,27 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    NuGet copies runtimes/<rid>/native/nanobpm_worker to the output (runtimes/<rid>/native/ for portable
+    apps, the application directory for RID-specific builds) but does not preserve the file's
+    execute bit. Restore it after Build and Publish. (NanoBpm.DotNet also restores it at run time
+    when it can, e.g. when the output folder is copied elsewhere afterwards.)
+  -->
+  <Target Name="_NanoBpmSetExecuteBit_macOS" AfterTargets="Build"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <ItemGroup>
+      <_NanoBpmWorkerOut_macOS Include="$(OutDir)runtimes/osx-arm64/native/nanobpm_worker;$(OutDir)runtimes/osx-x64/native/nanobpm_worker;$(OutDir)nanobpm_worker" />
+    </ItemGroup>
+    <Exec Command="chmod a+x &quot;%(_NanoBpmWorkerOut_macOS.FullPath)&quot;"
+          Condition="Exists('%(_NanoBpmWorkerOut_macOS.FullPath)')"
+          ContinueOnError="true" StandardOutputImportance="low" />
+  </Target>
+
+  <Target Name="_NanoBpmSetExecuteBitOnPublish_macOS" AfterTargets="Publish"
+          Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <ItemGroup>
+      <_NanoBpmWorkerPub_macOS Include="$(PublishDir)runtimes/osx-arm64/native/nanobpm_worker;$(PublishDir)runtimes/osx-x64/native/nanobpm_worker;$(PublishDir)nanobpm_worker" />
+    </ItemGroup>
+    <Exec Command="chmod a+x &quot;%(_NanoBpmWorkerPub_macOS.FullPath)&quot;"
+          Condition="Exists('%(_NanoBpmWorkerPub_macOS.FullPath)')"
+          ContinueOnError="true" StandardOutputImportance="low" />
+  </Target>
+</Project>

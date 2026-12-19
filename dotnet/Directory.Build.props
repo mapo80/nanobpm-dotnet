@@ -1,0 +1,19 @@
+<Project>
+  <!-- Settings shared by every project of the solution. -->
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IsPackable>false</IsPackable>
+
+    <!-- Package metadata (used by the packable projects) -->
+    <Version>0.1.0</Version>
+    <Authors>mapo80</Authors>
+    <Copyright>Copyright (c) mapo80</Copyright>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/mapo80/nanobpm-dotnet</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/mapo80/nanobpm-dotnet</PackageProjectUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

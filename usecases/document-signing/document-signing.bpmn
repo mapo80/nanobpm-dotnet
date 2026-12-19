@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_document_signing" targetNamespace="https://github.com/nanobpm/nanobpm-dotnet/usecases" exporter="NanoBpm.DotNet use cases" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="document-signing" name="Document signing" isExecutable="true">
+    <bpmn:documentation>A document is prepared, reviewed by the reviewers group and, when approved, signed by the designated signer and sealed.</bpmn:documentation>
+    <bpmn:startEvent id="RequestReceived" name="Signature requested">
+      <bpmn:outgoing>Flow_RequestReceived_PrepareDocument</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="PrepareDocument" name="Prepare document">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="prepare-document" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_RequestReceived_PrepareDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_PrepareDocument_ReviewDocument</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="ReviewDocument" name="Review document">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition candidateGroups="reviewers" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_PrepareDocument_ReviewDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReviewDocument_ApprovedGateway</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="ApprovedGateway" name="Approved?" default="Flow_Rejected">
+      <bpmn:incoming>Flow_ReviewDocument_ApprovedGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Approved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="SignDocument" name="Sign document">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition assignee="=signerId" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Approved</bpmn:incoming>
+      <bpmn:outgoing>Flow_SignDocument_SealDocument</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="SealDocument" name="Seal and timestamp">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="seal-document" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="sealProfile" value="qualified-timestamp" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SignDocument_SealDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_SealDocument_DocumentSigned</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="DocumentSigned" name="Document signed">
+      <bpmn:incoming>Flow_SealDocument_DocumentSigned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="NotifyRejection" name="Notify requester">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-rejection" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyRejection_DocumentRejected</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="DocumentRejected" name="Document rejected">
+      <bpmn:incoming>Flow_NotifyRejection_DocumentRejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_RequestReceived_PrepareDocument" sourceRef="RequestReceived" targetRef="PrepareDocument" />
+    <bpmn:sequenceFlow id="Flow_PrepareDocument_ReviewDocument" sourceRef="PrepareDocument" targetRef="ReviewDocument" />
+    <bpmn:sequenceFlow id="Flow_ReviewDocument_ApprovedGateway" sourceRef="ReviewDocument" targetRef="ApprovedGateway" />
+    <bpmn:sequenceFlow id="Flow_Approved" name="Yes" sourceRef="ApprovedGateway" targetRef="SignDocument">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=approved = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Rejected" name="No" sourceRef="ApprovedGateway" targetRef="NotifyRejection" />
+    <bpmn:sequenceFlow id="Flow_SignDocument_SealDocument" sourceRef="SignDocument" targetRef="SealDocument" />
+    <bpmn:sequenceFlow id="Flow_SealDocument_DocumentSigned" sourceRef="SealDocument" targetRef="DocumentSigned" />
+    <bpmn:sequenceFlow id="Flow_NotifyRejection_DocumentRejected" sourceRef="NotifyRejection" targetRef="DocumentRejected" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_document_signing">
+    <bpmndi:BPMNPlane id="BPMNPlane_document_signing" bpmnElement="document-signing">
+      <bpmndi:BPMNShape id="RequestReceived_di" bpmnElement="RequestReceived">
+        <dc:Bounds x="162" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="148" y="224" width="63" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PrepareDocument_di" bpmnElement="PrepareDocument">
+        <dc:Bounds x="260" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ReviewDocument_di" bpmnElement="ReviewDocument">
+        <dc:Bounds x="420" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ApprovedGateway_di" bpmnElement="ApprovedGateway" isMarkerVisible="true">
+        <dc:Bounds x="590" y="175" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="583" y="155" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SignDocument_di" bpmnElement="SignDocument">
+        <dc:Bounds x="710" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SealDocument_di" bpmnElement="SealDocument">
+        <dc:Bounds x="870" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DocumentSigned_di" bpmnElement="DocumentSigned">
+        <dc:Bounds x="1052" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1019" y="224" width="103" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NotifyRejection_di" bpmnElement="NotifyRejection">
+        <dc:Bounds x="710" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DocumentRejected_di" bpmnElement="DocumentRejected">
+        <dc:Bounds x="1052" y="322" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1042" y="364" width="57" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_RequestReceived_PrepareDocument_di" bpmnElement="Flow_RequestReceived_PrepareDocument">
+        <di:waypoint x="198" y="200" />
+        <di:waypoint x="260" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_PrepareDocument_ReviewDocument_di" bpmnElement="Flow_PrepareDocument_ReviewDocument">
+        <di:waypoint x="360" y="200" />
+        <di:waypoint x="420" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReviewDocument_ApprovedGateway_di" bpmnElement="Flow_ReviewDocument_ApprovedGateway">
+        <di:waypoint x="520" y="200" />
+        <di:waypoint x="590" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Approved_di" bpmnElement="Flow_Approved">
+        <di:waypoint x="640" y="200" />
+        <di:waypoint x="710" y="200" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="182" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Rejected_di" bpmnElement="Flow_Rejected">
+        <di:waypoint x="615" y="225" />
+        <di:waypoint x="615" y="340" />
+        <di:waypoint x="710" y="340" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="621" y="231" width="17" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SignDocument_SealDocument_di" bpmnElement="Flow_SignDocument_SealDocument">
+        <di:waypoint x="810" y="200" />
+        <di:waypoint x="870" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SealDocument_DocumentSigned_di" bpmnElement="Flow_SealDocument_DocumentSigned">
+        <di:waypoint x="970" y="200" />
+        <di:waypoint x="1052" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyRejection_DocumentRejected_di" bpmnElement="Flow_NotifyRejection_DocumentRejected">
+        <di:waypoint x="810" y="340" />
+        <di:waypoint x="1052" y="340" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

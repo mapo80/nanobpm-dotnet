@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_signature_level" name="Signature level" namespace="https://github.com/nanobpm/nanobpm-dotnet/usecases" exporter="NanoBpm.DotNet use cases" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <decision id="signature-level" name="Signature level">
+    <documentation>Picks the eIDAS signature level a document needs: notarial deeds and contracts of 10,000 or more need a qualified electronic signature; everything else an advanced one.</documentation>
+    <decisionTable id="DecisionTable_signature_level" hitPolicy="UNIQUE">
+      <input id="Input_documentType" label="Document type">
+        <inputExpression id="InputExpression_documentType" typeRef="string">
+          <text>documentType</text>
+        </inputExpression>
+      </input>
+      <input id="Input_amount" label="Amount (EUR)">
+        <inputExpression id="InputExpression_amount" typeRef="number">
+          <text>amount</text>
+        </inputExpression>
+      </input>
+      <output id="Output_signatureLevel" label="Signature level" name="signatureLevel" typeRef="string" />
+      <rule id="Rule_NotarialDeed">
+        <description>Notarial deeds always need a qualified signature</description>
+        <inputEntry id="Rule_NotarialDeed_type"><text>"notarial-deed"</text></inputEntry>
+        <inputEntry id="Rule_NotarialDeed_amount"><text>-</text></inputEntry>
+        <outputEntry id="Rule_NotarialDeed_out"><text>"QUALIFIED"</text></outputEntry>
+      </rule>
+      <rule id="Rule_LargeContract">
+        <description>Contracts of 10,000 or more</description>
+        <inputEntry id="Rule_LargeContract_type"><text>"contract"</text></inputEntry>
+        <inputEntry id="Rule_LargeContract_amount"><text>&gt;= 10000</text></inputEntry>
+        <outputEntry id="Rule_LargeContract_out"><text>"QUALIFIED"</text></outputEntry>
+      </rule>
+      <rule id="Rule_SmallContract">
+        <description>Contracts under 10,000</description>
+        <inputEntry id="Rule_SmallContract_type"><text>"contract"</text></inputEntry>
+        <inputEntry id="Rule_SmallContract_amount"><text>&lt; 10000</text></inputEntry>
+        <outputEntry id="Rule_SmallContract_out"><text>"ADVANCED"</text></outputEntry>
+      </rule>
+      <rule id="Rule_Other">
+        <description>Any other document type</description>
+        <inputEntry id="Rule_Other_type"><text>not("notarial-deed", "contract")</text></inputEntry>
+        <inputEntry id="Rule_Other_amount"><text>-</text></inputEntry>
+        <outputEntry id="Rule_Other_out"><text>"ADVANCED"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_signature_level">
+      <dmndi:DMNShape id="DMNShape_signature_level" dmnElementRef="signature-level">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

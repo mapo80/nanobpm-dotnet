@@ -1,0 +1,24 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    .NET (Core) apps get runtimes/<rid>/native/nanobpm_worker.exe from NuGet automatically.
+    .NET Framework apps (NanoBpm.DotNet's netstandard2.0 build) don't, so copy the worker for the
+    target architecture next to the application, where NanoBpm.DotNet looks for it.
+    Windows has no execute bit to restore.
+  -->
+  <PropertyGroup>
+    <_NanoBpmRid_Windows Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_NanoBpmRid_Windows>
+    <_NanoBpmRid_Windows Condition="'$(_NanoBpmRid_Windows)' == '' and '$(PlatformTarget)' == 'ARM64'">win-arm64</_NanoBpmRid_Windows>
+    <_NanoBpmRid_Windows Condition="'$(_NanoBpmRid_Windows)' == ''">win-x64</_NanoBpmRid_Windows>
+    <_NanoBpmWorker_Windows>$(MSBuildThisFileDirectory)../runtimes/$(_NanoBpmRid_Windows)/native/nanobpm_worker.exe</_NanoBpmWorker_Windows>
+  </PropertyGroup>
+
+  <Target Name="_NanoBpmCopyWorker_Windows" AfterTargets="Build"
+          Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework' and Exists('$(_NanoBpmWorker_Windows)')">
+    <Copy SourceFiles="$(_NanoBpmWorker_Windows)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="_NanoBpmPublishWorker_Windows" AfterTargets="Publish"
+          Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework' and Exists('$(_NanoBpmWorker_Windows)')">
+    <Copy SourceFiles="$(_NanoBpmWorker_Windows)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_parallel_approval" targetNamespace="https://github.com/nanobpm/nanobpm-dotnet/usecases" exporter="NanoBpm.DotNet use cases" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="parallel-approval" name="Parallel contract approval" isExecutable="true">
+    <bpmn:documentation>Legal and finance approve a contract in parallel; the contract is archived only when both approve.</bpmn:documentation>
+    <bpmn:startEvent id="ContractSubmitted" name="Contract submitted">
+      <bpmn:outgoing>Flow_ContractSubmitted_SplitApprovals</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="SplitApprovals">
+      <bpmn:incoming>Flow_ContractSubmitted_SplitApprovals</bpmn:incoming>
+      <bpmn:outgoing>Flow_SplitApprovals_LegalApproval</bpmn:outgoing>
+      <bpmn:outgoing>Flow_SplitApprovals_FinanceApproval</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="LegalApproval" name="Legal approval">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition candidateGroups="legal" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SplitApprovals_LegalApproval</bpmn:incoming>
+      <bpmn:outgoing>Flow_LegalApproval_JoinApprovals</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="FinanceApproval" name="Finance approval">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition candidateGroups="finance" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SplitApprovals_FinanceApproval</bpmn:incoming>
+      <bpmn:outgoing>Flow_FinanceApproval_JoinApprovals</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="JoinApprovals">
+      <bpmn:incoming>Flow_LegalApproval_JoinApprovals</bpmn:incoming>
+      <bpmn:incoming>Flow_FinanceApproval_JoinApprovals</bpmn:incoming>
+      <bpmn:outgoing>Flow_JoinApprovals_BothApprovedGateway</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="BothApprovedGateway" name="Both approved?" default="Flow_NotApproved">
+      <bpmn:incoming>Flow_JoinApprovals_BothApprovedGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_BothApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NotApproved</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="ArchiveContract" name="Archive contract">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="archive-contract" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_BothApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_ArchiveContract_ContractArchived</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="ContractArchived" name="Contract archived">
+      <bpmn:incoming>Flow_ArchiveContract_ContractArchived</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="ReturnContract" name="Return to requester">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-rejection" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_NotApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReturnContract_ContractReturned</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="ContractReturned" name="Contract returned">
+      <bpmn:incoming>Flow_ReturnContract_ContractReturned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ContractSubmitted_SplitApprovals" sourceRef="ContractSubmitted" targetRef="SplitApprovals" />
+    <bpmn:sequenceFlow id="Flow_SplitApprovals_LegalApproval" sourceRef="SplitApprovals" targetRef="LegalApproval" />
+    <bpmn:sequenceFlow id="Flow_SplitApprovals_FinanceApproval" sourceRef="SplitApprovals" targetRef="FinanceApproval" />
+    <bpmn:sequenceFlow id="Flow_LegalApproval_JoinApprovals" sourceRef="LegalApproval" targetRef="JoinApprovals" />
+    <bpmn:sequenceFlow id="Flow_FinanceApproval_JoinApprovals" sourceRef="FinanceApproval" targetRef="JoinApprovals" />
+    <bpmn:sequenceFlow id="Flow_JoinApprovals_BothApprovedGateway" sourceRef="JoinApprovals" targetRef="BothApprovedGateway" />
+    <bpmn:sequenceFlow id="Flow_BothApproved" name="Yes" sourceRef="BothApprovedGateway" targetRef="ArchiveContract">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=legalApproved = true and financeApproved = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_NotApproved" name="No" sourceRef="BothApprovedGateway" targetRef="ReturnContract" />
+    <bpmn:sequenceFlow id="Flow_ArchiveContract_ContractArchived" sourceRef="ArchiveContract" targetRef="ContractArchived" />
+    <bpmn:sequenceFlow id="Flow_ReturnContract_ContractReturned" sourceRef="ReturnContract" targetRef="ContractReturned" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_parallel_approval">
+    <bpmndi:BPMNPlane id="BPMNPlane_parallel_approval" bpmnElement="parallel-approval">
+      <bpmndi:BPMNShape id="ContractSubmitted_di" bpmnElement="ContractSubmitted">
+        <dc:Bounds x="162" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="148" y="244" width="63" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SplitApprovals_di" bpmnElement="SplitApprovals">
+        <dc:Bounds x="255" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LegalApproval_di" bpmnElement="LegalApproval">
+        <dc:Bounds x="360" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FinanceApproval_di" bpmnElement="FinanceApproval">
+        <dc:Bounds x="360" y="280" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="JoinApprovals_di" bpmnElement="JoinApprovals">
+        <dc:Bounds x="515" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BothApprovedGateway_di" bpmnElement="BothApprovedGateway" isMarkerVisible="true">
+        <dc:Bounds x="615" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="592" y="175" width="96" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ArchiveContract_di" bpmnElement="ArchiveContract">
+        <dc:Bounds x="730" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ContractArchived_di" bpmnElement="ContractArchived">
+        <dc:Bounds x="912" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="902" y="244" width="57" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ReturnContract_di" bpmnElement="ReturnContract">
+        <dc:Bounds x="730" y="320" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ContractReturned_di" bpmnElement="ContractReturned">
+        <dc:Bounds x="912" y="342" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="902" y="384" width="57" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ContractSubmitted_SplitApprovals_di" bpmnElement="Flow_ContractSubmitted_SplitApprovals">
+        <di:waypoint x="198" y="220" />
+        <di:waypoint x="255" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SplitApprovals_LegalApproval_di" bpmnElement="Flow_SplitApprovals_LegalApproval">
+        <di:waypoint x="280" y="195" />
+        <di:waypoint x="280" y="120" />
+        <di:waypoint x="360" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SplitApprovals_FinanceApproval_di" bpmnElement="Flow_SplitApprovals_FinanceApproval">
+        <di:waypoint x="280" y="245" />
+        <di:waypoint x="280" y="320" />
+        <di:waypoint x="360" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LegalApproval_JoinApprovals_di" bpmnElement="Flow_LegalApproval_JoinApprovals">
+        <di:waypoint x="460" y="120" />
+        <di:waypoint x="540" y="120" />
+        <di:waypoint x="540" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FinanceApproval_JoinApprovals_di" bpmnElement="Flow_FinanceApproval_JoinApprovals">
+        <di:waypoint x="460" y="320" />
+        <di:waypoint x="540" y="320" />
+        <di:waypoint x="540" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_JoinApprovals_BothApprovedGateway_di" bpmnElement="Flow_JoinApprovals_BothApprovedGateway">
+        <di:waypoint x="565" y="220" />
+        <di:waypoint x="615" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_BothApproved_di" bpmnElement="Flow_BothApproved">
+        <di:waypoint x="665" y="220" />
+        <di:waypoint x="730" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="675" y="202" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotApproved_di" bpmnElement="Flow_NotApproved">
+        <di:waypoint x="640" y="245" />
+        <di:waypoint x="640" y="360" />
+        <di:waypoint x="730" y="360" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="646" y="251" width="17" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ArchiveContract_ContractArchived_di" bpmnElement="Flow_ArchiveContract_ContractArchived">
+        <di:waypoint x="830" y="220" />
+        <di:waypoint x="912" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReturnContract_ContractReturned_di" bpmnElement="Flow_ReturnContract_ContractReturned">
+        <di:waypoint x="830" y="360" />
+        <di:waypoint x="912" y="360" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

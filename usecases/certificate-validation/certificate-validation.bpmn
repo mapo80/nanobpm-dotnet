@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_certificate_validation" targetNamespace="https://github.com/nanobpm/nanobpm-dotnet/usecases" exporter="NanoBpm.DotNet use cases" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="certificate-validation" name="Signing certificate validation" isExecutable="true">
+    <bpmn:documentation>The signing certificate is validated; an invalid certificate makes the holder upload a new one, and a technical failure raises an incident that an operator resolves.</bpmn:documentation>
+    <bpmn:startEvent id="CertificateSubmitted" name="Certificate submitted">
+      <bpmn:outgoing>Flow_CertificateSubmitted_MergeAttempts</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="MergeAttempts">
+      <bpmn:incoming>Flow_CertificateSubmitted_MergeAttempts</bpmn:incoming>
+      <bpmn:incoming>Flow_RetryValidation</bpmn:incoming>
+      <bpmn:outgoing>Flow_MergeAttempts_ValidateCertificate</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="ValidateCertificate" name="Validate certificate">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="validate-certificate" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_MergeAttempts_ValidateCertificate</bpmn:incoming>
+      <bpmn:outgoing>Flow_ValidateCertificate_RegisterCertificate</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="InvalidCertificate" name="Invalid certificate" attachedToRef="ValidateCertificate">
+      <bpmn:outgoing>Flow_InvalidCertificate_UploadNewCertificate</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="InvalidCertificate_def" errorRef="Error_InvalidCertificate" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="RegisterCertificate" name="Register certificate">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="register-certificate" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ValidateCertificate_RegisterCertificate</bpmn:incoming>
+      <bpmn:outgoing>Flow_RegisterCertificate_CertificateRegistered</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="CertificateRegistered" name="Certificate registered">
+      <bpmn:incoming>Flow_RegisterCertificate_CertificateRegistered</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="UploadNewCertificate" name="Upload a new certificate">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition assignee="=holderId" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_InvalidCertificate_UploadNewCertificate</bpmn:incoming>
+      <bpmn:outgoing>Flow_RetryValidation</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_CertificateSubmitted_MergeAttempts" sourceRef="CertificateSubmitted" targetRef="MergeAttempts" />
+    <bpmn:sequenceFlow id="Flow_MergeAttempts_ValidateCertificate" sourceRef="MergeAttempts" targetRef="ValidateCertificate" />
+    <bpmn:sequenceFlow id="Flow_ValidateCertificate_RegisterCertificate" sourceRef="ValidateCertificate" targetRef="RegisterCertificate" />
+    <bpmn:sequenceFlow id="Flow_RegisterCertificate_CertificateRegistered" sourceRef="RegisterCertificate" targetRef="CertificateRegistered" />
+    <bpmn:sequenceFlow id="Flow_InvalidCertificate_UploadNewCertificate" sourceRef="InvalidCertificate" targetRef="UploadNewCertificate" />
+    <bpmn:sequenceFlow id="Flow_RetryValidation" name="Retry" sourceRef="UploadNewCertificate" targetRef="MergeAttempts" />
+  </bpmn:process>
+  <bpmn:error id="Error_InvalidCertificate" name="Invalid certificate" errorCode="INVALID_CERTIFICATE" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_certificate_validation">
+    <bpmndi:BPMNPlane id="BPMNPlane_certificate_validation" bpmnElement="certificate-validation">
+      <bpmndi:BPMNShape id="CertificateSubmitted_di" bpmnElement="CertificateSubmitted">
+        <dc:Bounds x="162" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="142" y="224" width="77" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="MergeAttempts_di" bpmnElement="MergeAttempts" isMarkerVisible="true">
+        <dc:Bounds x="255" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ValidateCertificate_di" bpmnElement="ValidateCertificate">
+        <dc:Bounds x="360" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RegisterCertificate_di" bpmnElement="RegisterCertificate">
+        <dc:Bounds x="520" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CertificateRegistered_di" bpmnElement="CertificateRegistered">
+        <dc:Bounds x="702" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="682" y="224" width="77" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UploadNewCertificate_di" bpmnElement="UploadNewCertificate">
+        <dc:Bounds x="520" y="300" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_CertificateSubmitted_MergeAttempts_di" bpmnElement="Flow_CertificateSubmitted_MergeAttempts">
+        <di:waypoint x="198" y="200" />
+        <di:waypoint x="255" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MergeAttempts_ValidateCertificate_di" bpmnElement="Flow_MergeAttempts_ValidateCertificate">
+        <di:waypoint x="305" y="200" />
+        <di:waypoint x="360" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ValidateCertificate_RegisterCertificate_di" bpmnElement="Flow_ValidateCertificate_RegisterCertificate">
+        <di:waypoint x="460" y="200" />
+        <di:waypoint x="520" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RegisterCertificate_CertificateRegistered_di" bpmnElement="Flow_RegisterCertificate_CertificateRegistered">
+        <di:waypoint x="620" y="200" />
+        <di:waypoint x="702" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_InvalidCertificate_UploadNewCertificate_di" bpmnElement="Flow_InvalidCertificate_UploadNewCertificate">
+        <di:waypoint x="410" y="258" />
+        <di:waypoint x="410" y="340" />
+        <di:waypoint x="520" y="340" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_RetryValidation_di" bpmnElement="Flow_RetryValidation">
+        <di:waypoint x="570" y="380" />
+        <di:waypoint x="570" y="420" />
+        <di:waypoint x="280" y="420" />
+        <di:waypoint x="280" y="225" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="400" y="400" width="37" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="InvalidCertificate_di" bpmnElement="InvalidCertificate">
+        <dc:Bounds x="392" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="430" y="252" width="77" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

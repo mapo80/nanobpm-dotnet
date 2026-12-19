@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_signing_deadline" targetNamespace="https://github.com/nanobpm/nanobpm-dotnet/usecases" exporter="NanoBpm.DotNet use cases" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="signing-deadline" name="Signing with reminders and deadline" isExecutable="true">
+    <bpmn:documentation>The signer gets a reminder every day (at most twice); after seven days the request expires.</bpmn:documentation>
+    <bpmn:startEvent id="SignatureRequested" name="Signature requested">
+      <bpmn:outgoing>Flow_SignatureRequested_SignDocument</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="SignDocument" name="Sign document">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition assignee="=signerId" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SignatureRequested_SignDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_SignDocument_SealDocument</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="ReminderTimer" name="Every day (max 2)" cancelActivity="false" attachedToRef="SignDocument">
+      <bpmn:outgoing>Flow_ReminderTimer_SendReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="ReminderTimer_def">
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R2/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="DeadlineTimer" name="7 days" attachedToRef="SignDocument">
+      <bpmn:outgoing>Flow_DeadlineTimer_ExpireRequest</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="DeadlineTimer_def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="SealDocument" name="Seal and timestamp">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="seal-document" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SignDocument_SealDocument</bpmn:incoming>
+      <bpmn:outgoing>Flow_SealDocument_DocumentSigned</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="DocumentSigned" name="Document signed">
+      <bpmn:incoming>Flow_SealDocument_DocumentSigned</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="SendReminder" name="Send reminder">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="send-reminder" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ReminderTimer_SendReminder</bpmn:incoming>
+      <bpmn:outgoing>Flow_SendReminder_ReminderSent</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="ReminderSent" name="Reminder sent">
+      <bpmn:incoming>Flow_SendReminder_ReminderSent</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="ExpireRequest" name="Expire request">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="expire-request" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_DeadlineTimer_ExpireRequest</bpmn:incoming>
+      <bpmn:outgoing>Flow_ExpireRequest_RequestExpired</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="RequestExpired" name="Expired">
+      <bpmn:incoming>Flow_ExpireRequest_RequestExpired</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_SignatureRequested_SignDocument" sourceRef="SignatureRequested" targetRef="SignDocument" />
+    <bpmn:sequenceFlow id="Flow_SignDocument_SealDocument" sourceRef="SignDocument" targetRef="SealDocument" />
+    <bpmn:sequenceFlow id="Flow_SealDocument_DocumentSigned" sourceRef="SealDocument" targetRef="DocumentSigned" />
+    <bpmn:sequenceFlow id="Flow_ReminderTimer_SendReminder" sourceRef="ReminderTimer" targetRef="SendReminder" />
+    <bpmn:sequenceFlow id="Flow_SendReminder_ReminderSent" sourceRef="SendReminder" targetRef="ReminderSent" />
+    <bpmn:sequenceFlow id="Flow_DeadlineTimer_ExpireRequest" sourceRef="DeadlineTimer" targetRef="ExpireRequest" />
+    <bpmn:sequenceFlow id="Flow_ExpireRequest_RequestExpired" sourceRef="ExpireRequest" targetRef="RequestExpired" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_signing_deadline">
+    <bpmndi:BPMNPlane id="BPMNPlane_signing_deadline" bpmnElement="signing-deadline">
+      <bpmndi:BPMNShape id="SignatureRequested_di" bpmnElement="SignatureRequested">
+        <dc:Bounds x="162" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="148" y="244" width="63" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SignDocument_di" bpmnElement="SignDocument">
+        <dc:Bounds x="280" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SealDocument_di" bpmnElement="SealDocument">
+        <dc:Bounds x="440" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DocumentSigned_di" bpmnElement="DocumentSigned">
+        <dc:Bounds x="622" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="589" y="244" width="103" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SendReminder_di" bpmnElement="SendReminder">
+        <dc:Bounds x="440" y="50" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ReminderSent_di" bpmnElement="ReminderSent">
+        <dc:Bounds x="622" y="72" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="595" y="114" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ExpireRequest_di" bpmnElement="ExpireRequest">
+        <dc:Bounds x="440" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RequestExpired_di" bpmnElement="RequestExpired">
+        <dc:Bounds x="622" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="615" y="374" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_SignatureRequested_SignDocument_di" bpmnElement="Flow_SignatureRequested_SignDocument">
+        <di:waypoint x="198" y="220" />
+        <di:waypoint x="280" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SignDocument_SealDocument_di" bpmnElement="Flow_SignDocument_SealDocument">
+        <di:waypoint x="380" y="220" />
+        <di:waypoint x="440" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SealDocument_DocumentSigned_di" bpmnElement="Flow_SealDocument_DocumentSigned">
+        <di:waypoint x="540" y="220" />
+        <di:waypoint x="622" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReminderTimer_SendReminder_di" bpmnElement="Flow_ReminderTimer_SendReminder">
+        <di:waypoint x="355" y="162" />
+        <di:waypoint x="355" y="90" />
+        <di:waypoint x="440" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SendReminder_ReminderSent_di" bpmnElement="Flow_SendReminder_ReminderSent">
+        <di:waypoint x="540" y="90" />
+        <di:waypoint x="622" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DeadlineTimer_ExpireRequest_di" bpmnElement="Flow_DeadlineTimer_ExpireRequest">
+        <di:waypoint x="355" y="278" />
+        <di:waypoint x="355" y="350" />
+        <di:waypoint x="440" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ExpireRequest_RequestExpired_di" bpmnElement="Flow_ExpireRequest_RequestExpired">
+        <di:waypoint x="540" y="350" />
+        <di:waypoint x="622" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="ReminderTimer_di" bpmnElement="ReminderTimer">
+        <dc:Bounds x="337" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="243" y="132" width="96" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DeadlineTimer_di" bpmnElement="DeadlineTimer">
+        <dc:Bounds x="337" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="375" y="272" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

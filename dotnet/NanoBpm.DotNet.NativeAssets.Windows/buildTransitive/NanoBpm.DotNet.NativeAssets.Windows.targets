@@ -1,0 +1,4 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Transitive version: identical to the build/ targets. -->
+  <Import Project="$(MSBuildThisFileDirectory)../build/NanoBpm.DotNet.NativeAssets.Windows.targets" />
+</Project>

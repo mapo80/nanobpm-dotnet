@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_cie_callback" targetNamespace="https://github.com/nanobpm/nanobpm-dotnet/usecases" exporter="NanoBpm.DotNet use cases" exporterVersion="1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="cie-callback" name="Identity-card signature callback" isExecutable="true">
+    <bpmn:documentation>The signer signs with an electronic identity card (e.g. the Italian CIE) on an external device; the process waits for the callback message or gives up after ten minutes.</bpmn:documentation>
+    <bpmn:startEvent id="SigningStarted" name="Signing started">
+      <bpmn:outgoing>Flow_SigningStarted_StartIdentitySession</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="StartIdentitySession" name="Start identity session">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="start-identity-session" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SigningStarted_StartIdentitySession</bpmn:incoming>
+      <bpmn:outgoing>Flow_StartIdentitySession_WaitForCallback</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="WaitForCallback">
+      <bpmn:incoming>Flow_StartIdentitySession_WaitForCallback</bpmn:incoming>
+      <bpmn:outgoing>Flow_WaitForCallback_SignatureCompleted</bpmn:outgoing>
+      <bpmn:outgoing>Flow_WaitForCallback_SessionTimeout</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="SignatureCompleted" name="Signature completed">
+      <bpmn:incoming>Flow_WaitForCallback_SignatureCompleted</bpmn:incoming>
+      <bpmn:outgoing>Flow_SignatureCompleted_OutcomeGateway</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="SignatureCompleted_def" messageRef="Message_SignatureCompleted" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="OutcomeGateway" name="Outcome?" default="Flow_Refused">
+      <bpmn:incoming>Flow_SignatureCompleted_OutcomeGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Signed</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Refused</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="StoreSignedDocument" name="Store signed document">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="store-signed-document" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Signed</bpmn:incoming>
+      <bpmn:outgoing>Flow_StoreSignedDocument_Signed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Signed" name="Signed">
+      <bpmn:incoming>Flow_StoreSignedDocument_Signed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="NotifyRefusal" name="Notify requester">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify-rejection" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Refused</bpmn:incoming>
+      <bpmn:outgoing>Flow_NotifyRefusal_Refused</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Refused" name="Refused">
+      <bpmn:incoming>Flow_NotifyRefusal_Refused</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="SessionTimeout" name="10 minutes">
+      <bpmn:incoming>Flow_WaitForCallback_SessionTimeout</bpmn:incoming>
+      <bpmn:outgoing>Flow_SessionTimeout_CancelIdentitySession</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="SessionTimeout_def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="CancelIdentitySession" name="Cancel identity session">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="cancel-identity-session" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_SessionTimeout_CancelIdentitySession</bpmn:incoming>
+      <bpmn:outgoing>Flow_CancelIdentitySession_TimedOut</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="TimedOut" name="Timed out">
+      <bpmn:incoming>Flow_CancelIdentitySession_TimedOut</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_SigningStarted_StartIdentitySession" sourceRef="SigningStarted" targetRef="StartIdentitySession" />
+    <bpmn:sequenceFlow id="Flow_StartIdentitySession_WaitForCallback" sourceRef="StartIdentitySession" targetRef="WaitForCallback" />
+    <bpmn:sequenceFlow id="Flow_WaitForCallback_SignatureCompleted" sourceRef="WaitForCallback" targetRef="SignatureCompleted" />
+    <bpmn:sequenceFlow id="Flow_WaitForCallback_SessionTimeout" sourceRef="WaitForCallback" targetRef="SessionTimeout" />
+    <bpmn:sequenceFlow id="Flow_SignatureCompleted_OutcomeGateway" sourceRef="SignatureCompleted" targetRef="OutcomeGateway" />
+    <bpmn:sequenceFlow id="Flow_Signed" name="Signed" sourceRef="OutcomeGateway" targetRef="StoreSignedDocument">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=outcome = &quot;SIGNED&quot;</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Refused" name="Refused" sourceRef="OutcomeGateway" targetRef="NotifyRefusal" />
+    <bpmn:sequenceFlow id="Flow_StoreSignedDocument_Signed" sourceRef="StoreSignedDocument" targetRef="Signed" />
+    <bpmn:sequenceFlow id="Flow_NotifyRefusal_Refused" sourceRef="NotifyRefusal" targetRef="Refused" />
+    <bpmn:sequenceFlow id="Flow_SessionTimeout_CancelIdentitySession" sourceRef="SessionTimeout" targetRef="CancelIdentitySession" />
+    <bpmn:sequenceFlow id="Flow_CancelIdentitySession_TimedOut" sourceRef="CancelIdentitySession" targetRef="TimedOut" />
+  </bpmn:process>
+  <bpmn:message id="Message_SignatureCompleted" name="SignatureCompleted">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=sessionId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_cie_callback">
+    <bpmndi:BPMNPlane id="BPMNPlane_cie_callback" bpmnElement="cie-callback">
+      <bpmndi:BPMNShape id="SigningStarted_di" bpmnElement="SigningStarted">
+        <dc:Bounds x="162" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="129" y="244" width="103" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartIdentitySession_di" bpmnElement="StartIdentitySession">
+        <dc:Bounds x="270" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="WaitForCallback_di" bpmnElement="WaitForCallback">
+        <dc:Bounds x="435" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SignatureCompleted_di" bpmnElement="SignatureCompleted">
+        <dc:Bounds x="552" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="538" y="244" width="63" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OutcomeGateway_di" bpmnElement="OutcomeGateway" isMarkerVisible="true">
+        <dc:Bounds x="655" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="652" y="251" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StoreSignedDocument_di" bpmnElement="StoreSignedDocument">
+        <dc:Bounds x="770" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Signed_di" bpmnElement="Signed">
+        <dc:Bounds x="952" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="948" y="244" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NotifyRefusal_di" bpmnElement="NotifyRefusal">
+        <dc:Bounds x="770" y="50" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Refused_di" bpmnElement="Refused">
+        <dc:Bounds x="952" y="72" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="945" y="114" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SessionTimeout_di" bpmnElement="SessionTimeout">
+        <dc:Bounds x="552" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="535" y="374" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CancelIdentitySession_di" bpmnElement="CancelIdentitySession">
+        <dc:Bounds x="770" y="310" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TimedOut_di" bpmnElement="TimedOut">
+        <dc:Bounds x="952" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="938" y="374" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_SigningStarted_StartIdentitySession_di" bpmnElement="Flow_SigningStarted_StartIdentitySession">
+        <di:waypoint x="198" y="220" />
+        <di:waypoint x="270" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_StartIdentitySession_WaitForCallback_di" bpmnElement="Flow_StartIdentitySession_WaitForCallback">
+        <di:waypoint x="370" y="220" />
+        <di:waypoint x="435" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WaitForCallback_SignatureCompleted_di" bpmnElement="Flow_WaitForCallback_SignatureCompleted">
+        <di:waypoint x="485" y="220" />
+        <di:waypoint x="552" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_WaitForCallback_SessionTimeout_di" bpmnElement="Flow_WaitForCallback_SessionTimeout">
+        <di:waypoint x="460" y="245" />
+        <di:waypoint x="460" y="350" />
+        <di:waypoint x="552" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SignatureCompleted_OutcomeGateway_di" bpmnElement="Flow_SignatureCompleted_OutcomeGateway">
+        <di:waypoint x="588" y="220" />
+        <di:waypoint x="655" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Signed_di" bpmnElement="Flow_Signed">
+        <di:waypoint x="705" y="220" />
+        <di:waypoint x="770" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="715" y="202" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Refused_di" bpmnElement="Flow_Refused">
+        <di:waypoint x="680" y="195" />
+        <di:waypoint x="680" y="90" />
+        <di:waypoint x="770" y="90" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="686" y="175" width="50" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_StoreSignedDocument_Signed_di" bpmnElement="Flow_StoreSignedDocument_Signed">
+        <di:waypoint x="870" y="220" />
+        <di:waypoint x="952" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_NotifyRefusal_Refused_di" bpmnElement="Flow_NotifyRefusal_Refused">
+        <di:waypoint x="870" y="90" />
+        <di:waypoint x="952" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_SessionTimeout_CancelIdentitySession_di" bpmnElement="Flow_SessionTimeout_CancelIdentitySession">
+        <di:waypoint x="588" y="350" />
+        <di:waypoint x="770" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CancelIdentitySession_TimedOut_di" bpmnElement="Flow_CancelIdentitySession_TimedOut">
+        <di:waypoint x="870" y="350" />
+        <di:waypoint x="952" y="350" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
