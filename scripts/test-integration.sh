@@ -17,8 +17,9 @@
 #   cd tools/diagrams && npm ci && npm run render:all
 #
 # Environment:
-#   DOTNET          .NET SDK 10 executable (default: `dotnet` on PATH). On macOS with Homebrew,
-#                   where an older dotnet may come first on PATH: DOTNET=/opt/homebrew/bin/dotnet
+#   DOTNET          .NET SDK 11 executable with the .NET 10 runtime as well, since the tests run on
+#                   net10.0 and net11.0 (default: `dotnet` on PATH). When another dotnet comes
+#                   first on PATH: DOTNET=$HOME/.dotnet/dotnet
 #   CONFIGURATION   build configuration (default Debug)
 set -euo pipefail
 
@@ -40,7 +41,7 @@ while [ $# -gt 0 ]; do
 done
 
 if ! command -v "$DOTNET" >/dev/null 2>&1; then
-    echo "Error: '$DOTNET' not found; set DOTNET=/path/to/dotnet (SDK 10)" >&2
+    echo "Error: '$DOTNET' not found; set DOTNET=/path/to/dotnet (SDK 11)" >&2
     exit 1
 fi
 echo "Using $DOTNET ($("$DOTNET" --version))"

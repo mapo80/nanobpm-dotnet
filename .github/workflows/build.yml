@@ -186,7 +186,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: dotnet/global.json
-          dotnet-version: 8.0.x
+          # SDK 11 from global.json; the .NET 10 runtime for the net10.0 test runs.
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Unit tests with coverage (scripts/coverage.sh)
         run: bash scripts/coverage.sh
@@ -246,7 +249,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: dotnet/global.json
-          dotnet-version: 8.0.x
+          # SDK 11 from global.json; the .NET 10 runtime for the net10.0 test runs.
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       # Coverage runs on linux-x64 (dotnet-unit); this checks the process and pipe handling on the
       # other platforms.
@@ -360,7 +366,8 @@ jobs:
             done
             echo "$pkg: OK"
           }
-          check NanoBpm.DotNet lib/net8.0/NanoBpm.DotNet.dll lib/netstandard2.0/NanoBpm.DotNet.dll
+          check NanoBpm.DotNet lib/netstandard2.0/NanoBpm.DotNet.dll lib/net8.0/NanoBpm.DotNet.dll \
+            lib/net10.0/NanoBpm.DotNet.dll lib/net11.0/NanoBpm.DotNet.dll
           check NanoBpm.DotNet.NativeAssets.Linux \
             runtimes/linux-x64/native/nanobpm_worker runtimes/linux-arm64/native/nanobpm_worker \
             licenses/THIRD-PARTY.txt
@@ -384,7 +391,7 @@ jobs:
   # end, as a portable app (runtimes/<rid>/native/) and as a RID-specific publish (worker next to
   # the app, execute bit restored by the package's .targets).
   smoke:
-    name: Package smoke test (${{ matrix.rid }})
+    name: Package smoke test (${{ matrix.rid }}, ${{ matrix.tfm }})
     needs: pack
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -392,9 +399,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { rid: linux-x64, os: ubuntu-latest, native: Linux,   exe: '' }
-          - { rid: osx-arm64, os: macos-15,      native: macOS,   exe: '' }
-          - { rid: win-x64,   os: windows-2022,  native: Windows, exe: '.exe' }
+          # net8.0 is the lowest TFM the library supports; net11.0 is the build whose
+          # dependencies differ (Microsoft.Extensions.Logging.Abstractions is in the shared framework).
+          - { rid: linux-x64, os: ubuntu-latest, native: Linux,   exe: '',     tfm: net8.0 }
+          - { rid: linux-x64, os: ubuntu-latest, native: Linux,   exe: '',     tfm: net11.0 }
+          - { rid: osx-arm64, os: macos-15,      native: macOS,   exe: '',     tfm: net8.0 }
+          - { rid: osx-arm64, os: macos-15,      native: macOS,   exe: '',     tfm: net11.0 }
+          - { rid: win-x64,   os: windows-2022,  native: Windows, exe: '.exe', tfm: net8.0 }
+          - { rid: win-x64,   os: windows-2022,  native: Windows, exe: '.exe', tfm: net11.0 }
     defaults:
       run:
         shell: bash
@@ -402,6 +414,7 @@ jobs:
       # Read by NanoBpmSmoke.csproj (MSBuild sees environment variables as properties).
       NanoBpmVersion: ${{ needs.pack.outputs.version }}
       NanoBpmNativeAssets: NanoBpm.DotNet.NativeAssets.${{ matrix.native }}
+      SmokeTargetFramework: ${{ matrix.tfm }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -416,7 +429,7 @@ jobs:
         with:
           dotnet-version: |
             8.0.x
-            10.0.x
+            11.0.x
 
       # Outside the checkout, with a private package folder: nothing but the packages can
       # provide the worker.

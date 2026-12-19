@@ -9,7 +9,7 @@ Camunda 8 / Zeebe, a pluggable journal for persistence, automatic crash recovery
   tasks, publish messages, broadcast signals, fire timers, resolve incidents, evaluate decisions.
 - Native code never runs inside your process: if the engine crashes or hangs, the call fails and
   the next one runs on a fresh worker restored from the journal. Nothing committed is lost.
-- Targets `netstandard2.0` and `net8.0`.
+- Targets `netstandard2.0`, `net8.0`, `net10.0` and `net11.0`.
 
 ## Install
 

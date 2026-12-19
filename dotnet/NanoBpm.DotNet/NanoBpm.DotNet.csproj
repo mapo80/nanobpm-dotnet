@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net8.0;net10.0;net11.0</TargetFrameworks>
     <RootNamespace>NanoBpm.DotNet</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
 
     <!-- Package metadata (shared values live in Directory.Build.props) -->
     <PackageId>NanoBpm.DotNet</PackageId>
-    <Description>Embedded BPMN 2.0 / DMN process engine for .NET, powered by the nano-bpm engine (Rust). No server, no database: the engine runs in one native worker process driven over stdin/stdout pipes, with a pluggable journal for persistence, automatic crash recovery and a timer loop. Zeebe/Camunda 8 style API: deploy, create instances, job workers, user tasks, messages, signals, timers, incidents and decisions. Targets netstandard2.0 and net8.0. Requires a platform-specific NanoBpm.DotNet.NativeAssets package (Linux, macOS or Windows).</Description>
+    <Description>Embedded BPMN 2.0 / DMN process engine for .NET, powered by the nano-bpm engine (Rust). No server, no database: the engine runs in one native worker process driven over stdin/stdout pipes, with a pluggable journal for persistence, automatic crash recovery and a timer loop. Zeebe/Camunda 8 style API: deploy, create instances, job workers, user tasks, messages, signals, timers, incidents and decisions. Targets netstandard2.0, net8.0, net10.0 and net11.0. Requires a platform-specific NanoBpm.DotNet.NativeAssets package (Linux, macOS or Windows).</Description>
     <PackageTags>bpmn;workflow;process-engine;camunda;zeebe;nano-bpm</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

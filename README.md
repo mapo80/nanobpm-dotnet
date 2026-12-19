@@ -6,7 +6,7 @@
 [![Release](https://github.com/mapo80/nanobpm-dotnet/actions/workflows/release.yml/badge.svg)](https://github.com/mapo80/nanobpm-dotnet/actions/workflows/release.yml)
 [![NuGet](https://img.shields.io/nuget/v/NanoBpm.DotNet.svg?label=NuGet)](https://www.nuget.org/packages/NanoBpm.DotNet)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-netstandard2.0%20%7C%20net8.0-512BD4.svg)](#install)
+[![.NET](https://img.shields.io/badge/.NET-netstandard2.0%20%7C%20net8.0%20%7C%20net10.0%20%7C%20net11.0-512BD4.svg)](#install)
 
 NanoBpm.DotNet gives your application a BPMN 2.0 / DMN engine with a typed async API in the
 style of Camunda 8: deploy models, start instances, serve service tasks with job workers, drive
@@ -199,7 +199,7 @@ For a container image built on another OS, reference the package of the **target
 
 | Package | RIDs | Contents |
 |---|---|---|
-| `NanoBpm.DotNet` | any (`netstandard2.0`, `net8.0`) | the managed library |
+| `NanoBpm.DotNet` | any (`netstandard2.0`, `net8.0`, `net10.0`, `net11.0`) | the managed library |
 | `NanoBpm.DotNet.NativeAssets.Linux` | `linux-x64`, `linux-arm64` (glibc) | `runtimes/<rid>/native/nanobpm_worker` + third-party licenses |
 | `NanoBpm.DotNet.NativeAssets.macOS` | `osx-arm64`, `osx-x64` | `runtimes/<rid>/native/nanobpm_worker` + licenses |
 | `NanoBpm.DotNet.NativeAssets.Windows` | `win-x64`, `win-arm64` | `runtimes/<rid>/native/nanobpm_worker.exe` + licenses |
@@ -939,9 +939,9 @@ Parallel job handlers help with slow work, not with engine throughput: there is 
 | Suite | What it covers | Where |
 |---|---|---|
 | .NET unit tests | every public API path, crash / hang / protocol-error recovery, journals, job workers, timers; run against a **fake worker** (a C# implementation of the protocol) so failure paths are deterministic | [`dotnet/NanoBpm.DotNet.Tests`](dotnet/NanoBpm.DotNet.Tests) |
-| Coverage gate | **≥ 90% line coverage enforced** by [`scripts/coverage.sh`](scripts/coverage.sh) (currently **98.1% line, 94.7% branch**) | CI |
+| Coverage gate | **≥ 90% line coverage enforced** by [`scripts/coverage.sh`](scripts/coverage.sh) (currently **98.1% line, 93.8% branch**; the tests run on `net10.0` and `net11.0`) | CI |
 | Rust worker tests | every operation through the real dispatcher, restore equivalence (snapshots, histories and later records identical after replay), end-to-end tests against the built binary over pipes; `clippy -D warnings`, `rustfmt` | [`native/`](native) |
-| Integration tests | the 7 use cases and their scenarios on the **real worker**, one test class per use case ([`UseCases/`](dotnet/NanoBpm.DotNet.IntegrationTests/UseCases)), writing the traces behind the pictures; plus durability, crash recovery, projection, concurrency and a throughput smoke test ([`Engine/`](dotnet/NanoBpm.DotNet.IntegrationTests/Engine)) | [`dotnet/NanoBpm.DotNet.IntegrationTests`](dotnet/NanoBpm.DotNet.IntegrationTests) |
+| Integration tests | the 7 use cases and their scenarios on the **real worker**, on `net10.0` and `net11.0`, one test class per use case ([`UseCases/`](dotnet/NanoBpm.DotNet.IntegrationTests/UseCases)), writing the traces behind the pictures; plus durability, crash recovery, projection, concurrency and a throughput smoke test ([`Engine/`](dotnet/NanoBpm.DotNet.IntegrationTests/Engine)) | [`dotnet/NanoBpm.DotNet.IntegrationTests`](dotnet/NanoBpm.DotNet.IntegrationTests) |
 | Model validation | every scenario also runs on nano-bpm compiled to WebAssembly (`@nanobpm/engine-wasm`), independently of this SDK | [`tools/validate`](tools/validate) |
 | CI | [`build.yml`](.github/workflows/build.yml): the worker for all 6 RIDs, unit tests with the coverage gate, integration tests on each platform's real worker, model validation, NuGet packing and a consumer smoke test; [`release.yml`](.github/workflows/release.yml) publishes exactly what it built | GitHub Actions |
 
@@ -957,8 +957,9 @@ scripts/test-integration.sh                  # integration tests on output/<rid>
 ## Building from source
 
 Requirements: the Rust toolchain pinned in [`rust-toolchain.toml`](rust-toolchain.toml), the
-.NET 10 SDK (the library targets `netstandard2.0` and `net8.0`; tests run on `net10.0`), Node.js
-22+ for the diagram and validation tools.
+.NET 11 SDK plus the .NET 10 runtime (the library targets `netstandard2.0`, `net8.0`, `net10.0`
+and `net11.0`; the tests run on `net10.0` and `net11.0`), Node.js 22+ for the diagram and
+validation tools.
 
 ```bash
 scripts/build-native.sh                              # worker for this machine -> output/<rid>/bin/

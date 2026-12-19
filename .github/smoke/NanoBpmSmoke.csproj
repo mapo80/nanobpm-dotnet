@@ -8,11 +8,14 @@
     Required properties (command line or environment variables):
       NanoBpmVersion        version of the packages to test, e.g. 0.1.0
       NanoBpmNativeAssets   NanoBpm.DotNet.NativeAssets.Linux, .macOS or .Windows
+    Optional:
+      SmokeTargetFramework  the app's TFM (default net8.0), e.g. net11.0
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- The lowest TFM the library supports: picks lib/net8.0 from the package. -->
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- By default the lowest TFM the library supports: picks lib/net8.0 from the package. -->
+    <SmokeTargetFramework Condition="'$(SmokeTargetFramework)' == ''">net8.0</SmokeTargetFramework>
+    <TargetFramework>$(SmokeTargetFramework)</TargetFramework>
     <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

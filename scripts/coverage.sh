@@ -5,7 +5,8 @@
 #   ./scripts/coverage.sh
 #
 # Environment:
-#   DOTNET        .NET SDK 10 executable (default: a `dotnet` with SDK 10, found automatically)
+#   DOTNET        .NET SDK 11 executable, with the .NET 10 runtime as well: the tests run on
+#                 net10.0 and net11.0 (default: a `dotnet` with SDK 11, found automatically)
 #   MIN_LINE      minimum line coverage of the NanoBpm.DotNet assembly, percent (default 90)
 #   MIN_BRANCH    minimum branch coverage, percent (default 0 = report only)
 #   CONFIGURATION build configuration (default Debug)
@@ -25,19 +26,19 @@ MIN_LINE="${MIN_LINE:-90}"
 MIN_BRANCH="${MIN_BRANCH:-0}"
 CONFIGURATION="${CONFIGURATION:-Debug}"
 
-# A dotnet with SDK 10: $DOTNET, then `dotnet` on PATH, then the usual install locations.
+# A dotnet with SDK 11: $DOTNET, then `dotnet` on PATH, then the usual install locations.
 find_dotnet() {
     local candidates=()
     [ -n "${DOTNET:-}" ] && candidates+=("$DOTNET")
     command -v dotnet >/dev/null 2>&1 && candidates+=("$(command -v dotnet)")
     candidates+=("/opt/homebrew/bin/dotnet" "/usr/local/share/dotnet/dotnet" "/usr/share/dotnet/dotnet" "$HOME/.dotnet/dotnet")
     for c in "${candidates[@]}"; do
-        if [ -x "$c" ] && "$c" --list-sdks 2>/dev/null | grep -q '^10\.'; then
+        if [ -x "$c" ] && "$c" --list-sdks 2>/dev/null | grep -q '^11\.'; then
             echo "$c"
             return 0
         fi
     done
-    echo "Error: no .NET SDK 10 found (set DOTNET=/path/to/dotnet)" >&2
+    echo "Error: no .NET SDK 11 found (set DOTNET=/path/to/dotnet)" >&2
     return 1
 }
 DOTNET="$(find_dotnet)"

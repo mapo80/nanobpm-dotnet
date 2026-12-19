@@ -2,7 +2,7 @@
 
 Namespace: `NanoBpm.DotNet`. Package: `NanoBpm.DotNet`, plus
 `NanoBpm.DotNet.NativeAssets.Linux|macOS|Windows` carrying the native worker.
-Targets: `netstandard2.0` and `net8.0` (tests run on `net10.0`).
+Targets: `netstandard2.0`, `net8.0`, `net10.0` and `net11.0` (tests run on `net10.0` and `net11.0`).
 
 The library is a thin, typed, async facade over **one** worker process
 (`docs/protocol.md`). It owns: starting/stopping the worker, framing, a single
