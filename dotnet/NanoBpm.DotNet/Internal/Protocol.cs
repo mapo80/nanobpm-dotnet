@@ -66,6 +66,35 @@ internal static class Protocol
         return read == length ? payload : null;
     }
 
+    /// <summary>Synchronous <see cref="ReadExactAsync"/>: returns less than <paramref name="count"/> only at end of stream.</summary>
+    public static int ReadExact(Stream stream, byte[] buffer, int offset, int count)
+    {
+        int total = 0;
+        while (total < count)
+        {
+            int read = stream.Read(buffer, offset + total, count - total);
+            if (read == 0)
+                break;
+            total += read;
+        }
+        return total;
+    }
+
+    /// <summary>Synchronous <see cref="ReadFrameAsync"/> (null at end of stream).</summary>
+    /// <exception cref="WorkerProtocolException">The announced length exceeds <see cref="MaxFrameSize"/>.</exception>
+    public static byte[]? ReadFrame(Stream stream, byte[] header)
+    {
+        if (ReadExact(stream, header, 0, HeaderSize) < HeaderSize)
+            return null;
+        uint length = BinaryPrimitives.ReadUInt32LittleEndian(header);
+        if (length > MaxFrameSize)
+            throw new WorkerProtocolException($"the worker sent a frame of {length} bytes (limit {MaxFrameSize})");
+        if (length == 0)
+            return Array.Empty<byte>();
+        var payload = new byte[length];
+        return ReadExact(stream, payload, 0, (int)length) == length ? payload : null;
+    }
+
     /// <summary>Write a whole frame (length prefix + payload) and flush.</summary>
     public static async ValueTask WriteFrameAsync(Stream stream, ReadOnlyMemory<byte> payload, CancellationToken ct)
     {

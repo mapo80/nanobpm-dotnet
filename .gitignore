@@ -10,6 +10,8 @@ dotnet/**/bin/
 dotnet/**/obj/
 dotnet/nupkgs/
 dotnet/**/TestResults/
+samples/**/bin/
+samples/**/obj/
 coverage/
 
 # Node tooling

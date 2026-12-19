@@ -1,0 +1,197 @@
+# Cuts a release: builds, tests and packs every platform with the release version (build.yml),
+# then publishes a GitHub Release with the NuGet packages, the worker archives and checksums.
+# Publishing to nuget.org is skipped unless the NUGET_API_KEY secret is set.
+#
+# Trigger: push a tag vX.Y.Z[-pre], or run it manually with a version (the tag vX.Y.Z is then
+# created on the selected commit).
+#
+#   version ── build (build.yml) ── github-release ── publish-nuget
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, without the leading v (e.g. 0.2.0 or 0.2.0-preview.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve and validate
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${INPUT_VERSION#v}"
+          fi
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if ! [[ "$version" =~ $semver ]]; then
+            echo "::error::'$version' is not a semantic version (X.Y.Z[-prerelease][+build])"
+            exit 1
+          fi
+          tag="v$version"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            # Refuse to attach this commit's packages to a tag that points elsewhere.
+            existing="$(git ls-remote --tags origin "refs/tags/$tag^{}" | cut -f1)"
+            [ -n "$existing" ] || existing="$(git ls-remote --tags origin "refs/tags/$tag" | cut -f1)"
+            if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
+              echo "::error::tag $tag already exists on another commit ($existing)"
+              exit 1
+            fi
+          fi
+          props_version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' dotnet/Directory.Build.props | head -1)"
+          if [ "$props_version" != "$version" ]; then
+            echo "::notice::dotnet/Directory.Build.props says $props_version; the packages are versioned $version"
+          fi
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag (prerelease: $prerelease)"
+
+  build:
+    name: Build and test
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  github-release:
+    name: GitHub Release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: nupkgs
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: worker-*
+          path: ${{ runner.temp }}/workers
+          merge-multiple: true
+
+      - name: Worker archives
+        run: |
+          set -euo pipefail
+          ls dist/*."$VERSION".nupkg
+          for rid in linux-x64 linux-arm64 osx-arm64 osx-x64 win-x64 win-arm64; do
+            name="nanobpm_worker-$VERSION-$rid"
+            stage="$RUNNER_TEMP/stage/$name"
+            mkdir -p "$stage"
+            tar -xzf "$RUNNER_TEMP/workers/worker-$rid.tar.gz" -C "$stage" --strip-components=1
+            case "$rid" in
+              win-*) (cd "$RUNNER_TEMP/stage" && zip -qr -X "$GITHUB_WORKSPACE/dist/$name.zip" "$name") ;;
+              *)     tar -C "$RUNNER_TEMP/stage" --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name" ;;
+            esac
+          done
+          (cd dist && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS" && mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS && cat SHA256SUMS)
+
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          engine="$(tr -d '[:space:]' < NANOBPM_VERSION)"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          NanoBpm.DotNet $TAG, embedding nano-bpm engine-core revision \`${engine}\`.
+
+          **Install**
+
+          \`\`\`bash
+          dotnet add package NanoBpm.DotNet --version $VERSION
+          # plus the worker for your platform(s)
+          dotnet add package NanoBpm.DotNet.NativeAssets.Linux --version $VERSION     # linux-x64, linux-arm64
+          dotnet add package NanoBpm.DotNet.NativeAssets.macOS --version $VERSION     # osx-arm64, osx-x64
+          dotnet add package NanoBpm.DotNet.NativeAssets.Windows --version $VERSION   # win-x64, win-arm64
+          \`\`\`
+
+          The \`nanobpm_worker-$VERSION-<rid>\` archives hold the standalone worker (\`bin/\`) and its
+          licenses, for use with \`NANOBPM_WORKER_PATH\`. Verify downloads with \`sha256sum -c SHA256SUMS\`.
+          EOF
+          cat "$RUNNER_TEMP/notes.md"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          # Used only when the tag does not exist yet (manual runs).
+          target_commitish: ${{ github.sha }}
+          name: NanoBpm.DotNet ${{ needs.version.outputs.tag }}
+          body_path: ${{ runner.temp }}/notes.md
+          generate_release_notes: true
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.nupkg
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS
+
+  publish-nuget:
+    name: Publish to nuget.org
+    needs: [version, github-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: nupkgs
+          path: nupkgs
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: dotnet nuget push
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::notice::NUGET_API_KEY is not set; skipping nuget.org"
+            exit 0
+          fi
+          # NativeAssets first, so NanoBpm.DotNet never appears on nuget.org without them.
+          for pkg in nupkgs/NanoBpm.DotNet.NativeAssets.*."$VERSION".nupkg nupkgs/NanoBpm.DotNet."$VERSION".nupkg; do
+            echo "Pushing $(basename "$pkg")"
+            dotnet nuget push "$pkg" --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate --timeout 600
+          done

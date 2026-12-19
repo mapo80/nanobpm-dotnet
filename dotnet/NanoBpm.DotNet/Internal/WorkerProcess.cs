@@ -124,10 +124,13 @@ internal sealed class WorkerProcess
         using var guard = new AbortGuard(this, timeout, ct);
         try
         {
-            await Protocol.WriteAsync(_stdin, frame, CancellationToken.None).ConfigureAwait(false);
-            await _stdin.FlushAsync().ConfigureAwait(false);
-
-            var payload = await Protocol.ReadFrameAsync(_stdout, _header, CancellationToken.None).ConfigureAwait(false);
+            // The pipe I/O itself is synchronous on purpose: one request is in flight at a time,
+            // the worker answers in well under a millisecond, and asynchronous pipe reads cost
+            // several thread-pool hops per frame (measured 5-7x slower per request on macOS under
+            // load). The round trip runs on one thread-pool thread (a single hop), so the caller
+            // gets its task back at once and never blocks. A hung worker cannot hold that thread
+            // for long: the timeout and cancellation kill it, which ends the read.
+            byte[]? payload = await Task.Run(() => RoundTrip(frame)).ConfigureAwait(false);
             if (payload is not null)
             {
                 var response = WorkerResponse.Parse(payload);
@@ -166,6 +169,16 @@ internal sealed class WorkerProcess
         throw new BpmEngineException(
             $"The worker process exited during the operation; it will be restarted from the journal. {await DescribeExitAsync().ConfigureAwait(false)}",
             BpmEngineErrorCode.WorkerCrashed, error, StderrTail);
+    }
+
+    private byte[]? RoundTrip(ReadOnlyMemory<byte> frame)
+    {
+        var segment = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(frame, out ArraySegment<byte> s)
+            ? s
+            : new ArraySegment<byte>(frame.ToArray());
+        _stdin.Write(segment.Array!, segment.Offset, segment.Count);
+        _stdin.Flush();
+        return Protocol.ReadFrame(_stdout, _header);
     }
 
     private static bool IsCommunicationFailure(Exception ex) =>

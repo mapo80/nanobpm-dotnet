@@ -117,14 +117,14 @@ journal records per instance. It reports three layers:
 
 | Layer | What is measured | Instances/s | Operations/s |
 |---|---|---|---|
-| engine | engine-core commands applied directly, no JSON | 15,400 | 46,300 |
-| in-process | `Worker::handle_request`: JSON requests and responses, journal records, history | 4,600 | 13,800 |
-| pipe | a real `nanobpm_worker` process over stdin/stdout, framed JSON, one request in flight | 1,800 | 5,400 |
+| engine | engine-core commands applied directly, no JSON | 60,100 | 180,000 |
+| in-process | `Worker::handle_request`: JSON requests and responses, journal records, history | 18,700 | 56,100 |
+| pipe | a real `nanobpm_worker` process over stdin/stdout, framed JSON, one request in flight | 4,200 | 12,700 |
 
 Measured once on an Apple M2 Pro (10 cores, 32 GB, macOS 26.3), release
-build, **while the machine was heavily loaded by unrelated jobs** (load
-average about 350), so treat the figures as conservative lower bounds, not a
-benchmark. They exclude the .NET side and journal persistence (the host's
+build, **while the machine was loaded by unrelated jobs** (load average about
+20–25), so treat the figures as conservative lower bounds, not a benchmark.
+They exclude the .NET side (see the root README for the end-to-end figures) and journal persistence (the host's
 fsync policy will usually dominate). The point they make: the worker adds a
 fraction of a millisecond per operation, so it is not the bottleneck of a
 typical host.

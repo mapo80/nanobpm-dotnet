@@ -407,8 +407,10 @@ pins `e757be72`). None of them blocked a use case.
 1. **No `SequenceFlowTaken` for the flow out of an event-based gateway.** When
    the timer or the message wins, the engine completes `WaitForCallback` and
    activates the winning event directly, without recording the flow between
-   them. `takenSequenceFlows` therefore misses `Flow_WaitForCallback_SignatureCompleted`
-   / `Flow_WaitForCallback_SessionTimeout`. The renderer infers it.
+   them. In the wasm build `takenSequenceFlows` therefore misses
+   `Flow_WaitForCallback_SignatureCompleted` / `Flow_WaitForCallback_SessionTimeout`
+   (the renderer infers it); the native worker's `history` adds the flow with
+   `from`/`to` only and no `id` (docs/protocol.md §4.5).
 2. **A waiting parallel join is active in the snapshot but not in the history.**
    `JoinApprovals` is listed in the instance's active elements while it holds a
    token, but it emits no activation event until all tokens arrive, so the

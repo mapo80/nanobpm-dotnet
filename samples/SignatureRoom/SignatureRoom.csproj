@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SignatureRoom: a runnable NanoBpm.DotNet sample. It drives the "document-signing" use case
+    end to end against the real nanobpm_worker, persists the engine in a FileJournal and restarts
+    the engine from that journal to show durability.
+
+    Run from the repository root (after scripts/build-native.sh):
+      dotnet run (project samples/SignatureRoom)
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- In your own application: <PackageReference Include="NanoBpm.DotNet" /> plus a NativeAssets package. -->
+    <ProjectReference Include="..\..\dotnet\NanoBpm.DotNet\NanoBpm.DotNet.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The BPMN model of use case 1, copied next to the executable. -->
+    <None Include="..\..\usecases\document-signing\document-signing.bpmn" Link="document-signing.bpmn"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

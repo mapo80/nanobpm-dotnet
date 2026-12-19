@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Package smoke test used by .github/workflows/build.yml: a consumer app that references the
+    packed NanoBpm.DotNet packages from a local feed (not the projects), so it checks what a user
+    actually installs: the managed library, the NativeAssets layout and the worker's execute bit.
+
+    Required properties (command line or environment variables):
+      NanoBpmVersion        version of the packages to test, e.g. 0.1.0
+      NanoBpmNativeAssets   NanoBpm.DotNet.NativeAssets.Linux, .macOS or .Windows
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The lowest TFM the library supports: picks lib/net8.0 from the package. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NanoBpm.DotNet" Version="[$(NanoBpmVersion)]" />
+    <PackageReference Include="$(NanoBpmNativeAssets)" Version="[$(NanoBpmVersion)]" />
+  </ItemGroup>
+
+  <Target Name="_RequireSmokeProperties" BeforeTargets="CollectPackageReferences;Restore">
+    <Error Condition="'$(NanoBpmVersion)' == ''" Text="Set NanoBpmVersion (the version of the packages under test)." />
+    <Error Condition="'$(NanoBpmNativeAssets)' == ''" Text="Set NanoBpmNativeAssets (NanoBpm.DotNet.NativeAssets.Linux, .macOS or .Windows)." />
+  </Target>
+
+</Project>

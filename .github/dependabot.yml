@@ -1,0 +1,45 @@
+# Weekly dependency updates. Minor and patch updates are grouped per ecosystem to keep the
+# pull request count low; major updates come one by one.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directories:
+      - /native
+      - /native/license-inventory
+    schedule:
+      interval: weekly
+    ignore:
+      # Pinned to the revision in NANOBPM_VERSION: bumped on purpose, together with that file.
+      - dependency-name: nanobpmn-engine-core
+    groups:
+      cargo-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directory: /dotnet
+    schedule:
+      interval: weekly
+    groups:
+      nuget-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories:
+      - /tools/validate
+      - /tools/diagrams
+    schedule:
+      interval: weekly
+    ignore:
+      # The WebAssembly build of the engine must match NANOBPM_VERSION: bumped on purpose with it.
+      - dependency-name: "@nanobpm/engine-wasm"
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
