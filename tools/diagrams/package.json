@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "bpmn-js": "18.33.1",
-    "playwright": "1.66.0"
+    "playwright": "1.66.1"
   }
 }
